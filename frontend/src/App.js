@@ -6,7 +6,6 @@ import { Toaster } from './components/ui/sonner';
 
 // Pages
 import Login from './pages/Login';
-import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
 import Categories from './pages/Categories';
 import SubCategories from './pages/SubCategories';
@@ -67,12 +66,6 @@ function AppRoutes() {
           <Login />
         </PublicRoute>
       } />
-      <Route path="/register" element={
-        <PublicRoute>
-          <Register />
-        </PublicRoute>
-      } />
-      
       {/* Protected Routes */}
       <Route path="/dashboard" element={
         <ProtectedRoute>

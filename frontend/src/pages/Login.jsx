@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
@@ -41,10 +41,10 @@ const Login = () => {
       <div 
         className="hidden lg:flex lg:w-1/2 relative bg-cover bg-center"
         style={{ 
-          backgroundImage: 'url(https://images.unsplash.com/photo-1759730840961-09faa5731a3b?crop=entropy&cs=srgb&fm=jpg&q=85)'
+          backgroundImage: 'url(https://images.unsplash.com/photo-1550512171-3d4489659ab4?crop=entropy&cs=srgb&fm=jpg&q=85)'
         }}
       >
-        <div className="absolute inset-0 bg-gradient-to-r from-[#69111F]/40 to-[#69111F]/20" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#69111F]/50 to-[#69111F]/30" />
         <div className="relative z-10 p-12 flex flex-col justify-end">
           <h2 className="font-serif text-4xl text-white mb-4">
             Plan Your Perfect Wedding
@@ -127,16 +127,9 @@ const Login = () => {
             </Button>
           </form>
 
-          {/* Register Link */}
-          <p className="mt-8 text-center text-[#585858]">
-            Don't have an account?{' '}
-            <Link 
-              to="/register" 
-              className="text-[#69111F] font-medium hover:underline"
-              data-testid="register-link"
-            >
-              Create Account
-            </Link>
+          {/* Footer */}
+          <p className="mt-8 text-center text-sm text-[#8A8A8A]">
+            KNOTS Wedding Budget Planner - Admin Portal
           </p>
         </div>
       </div>
