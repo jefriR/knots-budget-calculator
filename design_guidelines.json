@@ -1,0 +1,165 @@
+{
+  "design_system": {
+    "identity": {
+      "name": "KNOTS Wedding Budget Planner",
+      "tone": "Elegant, Minimalist, Professional, Quiet Luxury",
+      "app_type": "Admin Dashboard",
+      "theme_preference": "light"
+    },
+    "typography": {
+      "font_family": {
+        "headings": "Playfair Display, serif",
+        "body": "Manrope, sans-serif",
+        "mono": "JetBrains Mono, monospace"
+      },
+      "scale": {
+        "h1": "text-4xl md:text-5xl font-medium tracking-tight",
+        "h2": "text-3xl font-medium tracking-tight",
+        "h3": "text-2xl font-medium",
+        "body_lg": "text-lg leading-relaxed",
+        "body_base": "text-base leading-relaxed text-slate-600",
+        "caption": "text-sm text-slate-500 uppercase tracking-widest"
+      },
+      "import_statement": "@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&display=swap');"
+    },
+    "colors": {
+      "palette": {
+        "primary": {
+          "DEFAULT": "#69111F",
+          "foreground": "#F7F0E8",
+          "hover": "#500d18"
+        },
+        "secondary": {
+          "DEFAULT": "#F7F0E8",
+          "foreground": "#69111F"
+        },
+        "accent": {
+          "DEFAULT": "#640817",
+          "foreground": "#FFFFFF"
+        },
+        "background": {
+          "DEFAULT": "#F7F0E8",
+          "paper": "#FFFFFF",
+          "subtle": "#F2EBE3"
+        },
+        "text": {
+          "primary": "#1A1A1A",
+          "secondary": "#585858",
+          "muted": "#8A8A8A"
+        },
+        "border": {
+          "DEFAULT": "#E6DCD3",
+          "focus": "#69111F"
+        },
+        "status": {
+            "success": "#3D5A46", 
+            "warning": "#B8860B",
+            "error": "#8B0000"
+        }
+      },
+      "usage": {
+        "body_bg": "bg-[#F7F0E8]",
+        "card_bg": "bg-white",
+        "sidebar_bg": "bg-[#F7F0E8] border-r border-[#E6DCD3]",
+        "primary_button": "bg-[#69111F] text-[#F7F0E8] hover:bg-[#500d18]",
+        "text_main": "text-[#1A1A1A]",
+        "text_muted": "text-[#585858]"
+      }
+    },
+    "components": {
+      "buttons": {
+        "primary": "rounded-sm px-8 py-6 font-serif tracking-wide text-sm shadow-sm hover:shadow-md transition-all duration-300 uppercase",
+        "secondary": "rounded-sm border border-[#69111F] bg-transparent text-[#69111F] hover:bg-[#69111F] hover:text-[#F7F0E8] transition-all duration-300 uppercase",
+        "ghost": "text-[#69111F] hover:bg-[#69111F]/10 hover:text-[#69111F]"
+      },
+      "cards": {
+        "default": "bg-white border border-[#E6DCD3] rounded-sm p-8 shadow-sm hover:shadow-md transition-shadow duration-300",
+        "feature": "bg-[#F7F0E8] border border-[#E6DCD3] rounded-sm p-6"
+      },
+      "inputs": {
+        "default": "rounded-none border-b-2 border-[#E6DCD3] bg-transparent px-0 py-2 text-lg focus-visible:ring-0 focus-visible:border-[#69111F] placeholder:text-[#8A8A8A] transition-colors"
+      },
+      "navigation": {
+        "sidebar": "fixed left-0 top-0 h-full w-64 bg-[#F7F0E8] border-r border-[#E6DCD3] p-6 flex flex-col z-50",
+        "sidebar_item": "flex items-center gap-3 px-4 py-3 text-[#585858] hover:text-[#69111F] hover:bg-white/50 rounded-sm transition-colors font-medium font-serif",
+        "sidebar_item_active": "bg-white text-[#69111F] shadow-sm font-semibold"
+      }
+    },
+    "layout": {
+      "container": "container mx-auto px-4 md:px-8 py-8 max-w-7xl",
+      "grid_dashboard": "grid grid-cols-1 md:grid-cols-12 gap-6",
+      "section_spacing": "py-12 md:py-16"
+    },
+    "motion": {
+      "default_transition": "transition-all duration-300 ease-out",
+      "hover_lift": "hover:-translate-y-1 hover:shadow-lg",
+      "fade_in": "animate-in fade-in duration-500",
+      "slide_up": "animate-in slide-in-from-bottom-4 duration-500"
+    }
+  },
+  "assets": {
+    "images": {
+      "login_bg": {
+        "url": "https://images.unsplash.com/photo-1759730840961-09faa5731a3b?crop=entropy&cs=srgb&fm=jpg&q=85",
+        "alt": "Elegant Wedding Venue Interior",
+        "usage": "Full screen background for login page with overlay"
+      },
+      "dashboard_hero": {
+        "url": "https://images.unsplash.com/photo-1687510425160-51aa1b1d8451?crop=entropy&cs=srgb&fm=jpg&q=85",
+        "alt": "Minimalist Floral Decoration",
+        "usage": "Hero section or welcome card background"
+      },
+      "budget_widget": {
+        "url": "https://images.unsplash.com/photo-1739216906046-afc47ed589fb?crop=entropy&cs=srgb&fm=jpg&q=85",
+        "alt": "Gold Wedding Rings",
+        "usage": "Decorative element for budget summary card"
+      },
+       "vendor_widget": {
+         "url": "https://images.unsplash.com/photo-1751257547111-9641cb540f4d?crop=entropy&cs=srgb&fm=jpg&q=85",
+         "alt": "Table Decoration",
+         "usage": "Decorative element for vendor registry card"
+       }
+    },
+    "icons": {
+      "library": "lucide-react",
+      "style": "stroke-width={1.5} className='text-[#69111F]'"
+    }
+  },
+  "page_specifics": {
+    "login": {
+      "layout": "Split screen or Center Card with Blurred Glass",
+      "components": ["LoginForm", "BrandLogo"],
+      "background_overlay": "bg-[#69111F]/20 backdrop-blur-sm"
+    },
+    "dashboard": {
+      "layout": "Sidebar Layout",
+      "widgets": ["BudgetSummary", "VendorStats", "CategoryProgress"],
+      "chart_colors": ["#69111F", "#A0525E", "#D499A3", "#E6DCD3"]
+    },
+    "budget_planner": {
+      "layout": "Two Column: Controls (Left) vs Visuals (Right)",
+      "interactive_elements": ["PercentageSlider", "TotalBudgetInput", "CategoryBreakdown"],
+      "special_instruction": "Use large serif numbers for currency. Sliders should have a burgundy track and gold thumb."
+    }
+  },
+  "instructions_to_main_agent": [
+    "1. SETUP: Install fonts 'Playfair Display' and 'Manrope' via Google Fonts import in index.css.",
+    "2. THEME: Apply the color palette globally. Set body background to #F7F0E8. Text color should never be pure black, use #1A1A1A.",
+    "3. SHADCN: Customize Shadcn components. Remove default radius (make it 'rounded-sm' or 'rounded-none' for a crisper look). Change primary color variable to #69111F.",
+    "4. LAYOUT: Create a persistent 'AdminLayout' component that includes the Sidebar and a top header.",
+    "5. BUDGET PLANNER: This is the core feature. Build a custom 'Slider' component that feels premium. When sliders change, animate the numbers.",
+    "6. TABLES: For Category/Vendor lists, use clean tables with sparse borders. Header row should have a subtle background (#F2EBE3) and Serif font.",
+    "7. EXPORT: Use 'react-pdf' or 'jspdf' for the PDF generation. The PDF should look like a formal wedding invoice/plan.",
+    "8. IMAGES: Use the provided Unsplash URLs for decorative cards. Use 'object-cover' and grayscale (optional) with hover-to-color effects for a sophisticated feel.",
+    "9. CHARTS: Use Recharts. Style the tooltips to be minimal (white bg, burgundy text).",
+    "10. TESTING: Add 'data-testid' to all interactive elements (buttons, inputs, sliders) for testing."
+  ],
+   "universal_guidelines": [
+    "Do not use gradients for backgrounds, stick to solid cream or white.",
+    "Use generous padding (p-8, p-12).",
+    "Headings must be Serif (Playfair Display).",
+    "All cards must have a subtle border, not just shadow.",
+    "Avoid 'Inter' font completely.",
+    "Ensure contrast ratios are met for the Burgundy text."
+  ]
+}
