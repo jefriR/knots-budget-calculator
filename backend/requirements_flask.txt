@@ -1,0 +1,24 @@
+# KNOTS Wedding Budget Planner - Flask Backend
+
+# Core Flask
+Flask==3.0.0
+Flask-Cors==4.0.0
+Flask-SQLAlchemy==3.1.1
+Flask-JWT-Extended==4.6.0
+
+# Database
+PyMySQL==1.1.0
+cryptography==42.0.8
+
+# Password Hashing
+Werkzeug==3.0.1
+
+# PDF Generation
+reportlab==4.1.0
+Pillow>=9.0.0
+
+# Environment
+python-dotenv>=1.0.1
+
+# Utilities
+email-validator>=2.0.0
