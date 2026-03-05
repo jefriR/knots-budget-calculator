@@ -148,7 +148,7 @@ const Dashboard = () => {
                         </div>
                         <div className="text-right">
                           <p className="font-serif text-lg text-[#69111F]">
-                            ${plan.total_budget.toLocaleString()}
+                            Rp {plan.total_budget.toLocaleString()}
                           </p>
                           <p className="text-xs text-[#8A8A8A]">
                             {new Date(plan.created_at).toLocaleDateString()}

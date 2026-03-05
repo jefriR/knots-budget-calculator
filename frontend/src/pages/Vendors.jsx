@@ -277,7 +277,7 @@ const Vendors = () => {
                       <PriceTierBadge tier={vendor.price_tier} />
                     </TableCell>
                     <TableCell className="text-right font-serif text-[#69111F]">
-                      ${vendor.min_price.toLocaleString()} - ${vendor.max_price.toLocaleString()}
+                      Rp {vendor.min_price.toLocaleString()} - Rp {vendor.max_price.toLocaleString()}
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-2">
