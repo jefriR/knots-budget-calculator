@@ -12,6 +12,7 @@ import SubCategories from './pages/SubCategories';
 import Vendors from './pages/Vendors';
 import BudgetPlanner from './pages/BudgetPlanner';
 import Users from './pages/Users';
+import Logs from './pages/Logs';
 
 // Protected Route Component
 const ProtectedRoute = ({ children }) => {
@@ -95,6 +96,11 @@ function AppRoutes() {
       <Route path="/users" element={
         <ProtectedRoute>
           <Users />
+        </ProtectedRoute>
+      } />
+      <Route path="/logs" element={
+        <ProtectedRoute>
+          <Logs />
         </ProtectedRoute>
       } />
       

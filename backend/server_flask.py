@@ -73,6 +73,21 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
+# Logs directory
+LOGS_DIR = ROOT_DIR / 'logs'
+LOGS_DIR.mkdir(exist_ok=True)
+
+def log_action(message):
+    """Log an action to daily log file"""
+    try:
+        today = datetime.now().strftime('%Y%m%d')
+        log_file = LOGS_DIR / f'{today}.log'
+        timestamp = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+        with open(log_file, 'a', encoding='utf-8') as f:
+            f.write(f'[{timestamp}] {message}\n')
+    except Exception as e:
+        logger.error(f"Failed to write log: {e}")
+
 # =============================================================================
 # Database Models
 # =============================================================================
@@ -149,6 +164,7 @@ class Vendor(db.Model):
     contact = db.Column(db.String(255), nullable=False)
     email = db.Column(db.String(255), default='')
     price_tier = db.Column(db.String(50), nullable=False)  # Budget, Mid, Premium
+    pax = db.Column(db.String(10), default='A')  # A, B, C, D, E
     min_price = db.Column(db.Float, default=0)
     max_price = db.Column(db.Float, default=0)
     notes = db.Column(db.Text, default='')
@@ -164,6 +180,7 @@ class Vendor(db.Model):
             'contact': self.contact,
             'email': self.email or '',
             'price_tier': self.price_tier,
+            'pax': self.pax or 'A',
             'min_price': self.min_price,
             'max_price': self.max_price,
             'notes': self.notes or '',
@@ -178,6 +195,7 @@ class BudgetPlan(db.Model):
     client_name = db.Column(db.String(255), nullable=False)
     client_email = db.Column(db.String(255), default='')
     total_budget = db.Column(db.Float, nullable=False)
+    pax = db.Column(db.String(10), default='A')  # A, B, C, D, E
     allocations = db.Column(db.Text, default='[]')  # JSON string
     vendor_matches = db.Column(db.Text, default='[]')  # JSON string
     notes = db.Column(db.Text, default='')
@@ -190,6 +208,7 @@ class BudgetPlan(db.Model):
             'client_name': self.client_name,
             'client_email': self.client_email or '',
             'total_budget': self.total_budget,
+            'pax': self.pax or 'A',
             'allocations': json.loads(self.allocations) if self.allocations else [],
             'vendor_matches': json.loads(self.vendor_matches) if self.vendor_matches else [],
             'notes': self.notes or '',
@@ -200,14 +219,19 @@ class BudgetPlan(db.Model):
 # Helper Functions
 # =============================================================================
 
-def get_vendor_matches(allocations):
-    """Match vendors to budget allocations"""
+def get_vendor_matches(allocations, pax='A'):
+    """Match vendors to budget allocations filtered by pax"""
     matches = []
     for alloc in allocations:
         sc = SubCategory.query.get(alloc['sub_category_id'])
         subcat_name = sc.name if sc else ''
         
-        vendors = Vendor.query.filter_by(sub_category_id=alloc['sub_category_id']).all()
+        # Filter vendors by sub_category and pax
+        vendors = Vendor.query.filter_by(sub_category_id=alloc['sub_category_id'], pax=pax).all()
+        
+        # If no vendors with matching pax, try all vendors in subcategory
+        if not vendors:
+            vendors = Vendor.query.filter_by(sub_category_id=alloc['sub_category_id']).all()
         
         best_vendor = None
         for vendor in vendors:
@@ -228,6 +252,7 @@ def get_vendor_matches(allocations):
             'vendor_name': best_vendor.name if best_vendor else None,
             'vendor_contact': best_vendor.contact if best_vendor else None,
             'vendor_price_tier': best_vendor.price_tier if best_vendor else None,
+            'vendor_pax': best_vendor.pax if best_vendor else None,
             'vendor_price_range': f"Rp {best_vendor.min_price:,.0f} - Rp {best_vendor.max_price:,.0f}" if best_vendor else None
         }
         matches.append(match)
@@ -670,12 +695,17 @@ def create_vendor():
         contact=data['contact'],
         email=data.get('email', ''),
         price_tier=data['price_tier'],
+        pax=data.get('pax', 'A'),
         min_price=data.get('min_price', 0),
         max_price=data.get('max_price', 0),
         notes=data.get('notes', '')
     )
     db.session.add(vendor)
     db.session.commit()
+    
+    # Log the action
+    log_action(f"Vendor created: {vendor.name} (ID: {vendor.id})")
+    
     return jsonify(vendor.to_dict())
 
 @app.route('/api/vendors/<vendor_id>', methods=['PUT'])
@@ -694,10 +724,15 @@ def update_vendor(vendor_id):
     vendor.contact = data.get('contact', vendor.contact)
     vendor.email = data.get('email', vendor.email)
     vendor.price_tier = data.get('price_tier', vendor.price_tier)
+    vendor.pax = data.get('pax', vendor.pax)
     vendor.min_price = data.get('min_price', vendor.min_price)
     vendor.max_price = data.get('max_price', vendor.max_price)
     vendor.notes = data.get('notes', vendor.notes)
     db.session.commit()
+    
+    # Log the action
+    log_action(f"Vendor updated: {vendor.name} (ID: {vendor.id})")
+    
     return jsonify(vendor.to_dict())
 
 @app.route('/api/vendors/<vendor_id>', methods=['DELETE'])
@@ -734,19 +769,25 @@ def get_budget_plan(plan_id):
 def create_budget_plan():
     data = request.get_json()
     
-    vendor_matches = get_vendor_matches(data['allocations'])
+    pax = data.get('pax', 'A')
+    vendor_matches = get_vendor_matches(data['allocations'], pax)
     
     plan = BudgetPlan(
         name=data['name'],
         client_name=data['client_name'],
         client_email=data.get('client_email', ''),
         total_budget=data['total_budget'],
+        pax=pax,
         allocations=json.dumps(data['allocations']),
         vendor_matches=json.dumps(vendor_matches),
         notes=data.get('notes', '')
     )
     db.session.add(plan)
     db.session.commit()
+    
+    # Log the action
+    log_action(f"Budget plan created: {plan.name} for {plan.client_name} (ID: {plan.id})")
+    
     return jsonify(plan.to_dict())
 
 @app.route('/api/budget-plans/<plan_id>', methods=['PUT'])
@@ -757,16 +798,22 @@ def update_budget_plan(plan_id):
     if not plan:
         return jsonify({'detail': 'Budget plan not found'}), 404
     
-    vendor_matches = get_vendor_matches(data['allocations'])
+    pax = data.get('pax', plan.pax or 'A')
+    vendor_matches = get_vendor_matches(data['allocations'], pax)
     
     plan.name = data.get('name', plan.name)
     plan.client_name = data.get('client_name', plan.client_name)
     plan.client_email = data.get('client_email', plan.client_email)
     plan.total_budget = data.get('total_budget', plan.total_budget)
+    plan.pax = pax
     plan.allocations = json.dumps(data['allocations'])
     plan.vendor_matches = json.dumps(vendor_matches)
     plan.notes = data.get('notes', plan.notes)
     db.session.commit()
+    
+    # Log the action
+    log_action(f"Budget plan updated: {plan.name} (ID: {plan.id})")
+    
     return jsonify(plan.to_dict())
 
 @app.route('/api/budget-plans/<plan_id>', methods=['DELETE'])
@@ -788,7 +835,9 @@ def delete_budget_plan(plan_id):
 @jwt_required()
 def match_vendors():
     data = request.get_json()
-    matches = get_vendor_matches(data)
+    allocations = data.get('allocations', data) if isinstance(data, dict) else data
+    pax = data.get('pax', 'A') if isinstance(data, dict) else 'A'
+    matches = get_vendor_matches(allocations if isinstance(allocations, list) else data, pax)
     return jsonify(matches)
 
 # =============================================================================
@@ -838,6 +887,52 @@ def email_budget_pdf(plan_id):
     except Exception as e:
         logger.error(f"Email sending failed: {str(e)}")
         return jsonify({'detail': f'Failed to send email: {str(e)}'}), 500
+
+# =============================================================================
+# LOGS API
+# =============================================================================
+
+@app.route('/api/logs/dates', methods=['GET'])
+@jwt_required()
+def get_log_dates():
+    """Get list of available log dates"""
+    try:
+        log_files = list(LOGS_DIR.glob('*.log'))
+        dates = []
+        for f in log_files:
+            # Extract date from filename (yyyymmdd.log)
+            date_str = f.stem
+            if len(date_str) == 8 and date_str.isdigit():
+                formatted = f'{date_str[:4]}-{date_str[4:6]}-{date_str[6:8]}'
+                dates.append({'date': formatted, 'filename': f.name})
+        dates.sort(key=lambda x: x['date'], reverse=True)
+        return jsonify(dates)
+    except Exception as e:
+        return jsonify({'detail': str(e)}), 500
+
+@app.route('/api/logs/<date>', methods=['GET'])
+@jwt_required()
+def get_log_content(date):
+    """Get log content for a specific date (format: yyyymmdd or yyyy-mm-dd)"""
+    try:
+        # Handle both formats
+        clean_date = date.replace('-', '')
+        log_file = LOGS_DIR / f'{clean_date}.log'
+        
+        if not log_file.exists():
+            return jsonify({'date': date, 'content': 'No logs found for this date.', 'lines': []})
+        
+        with open(log_file, 'r', encoding='utf-8') as f:
+            content = f.read()
+            lines = content.strip().split('\n') if content.strip() else []
+        
+        return jsonify({
+            'date': date,
+            'content': content,
+            'lines': lines
+        })
+    except Exception as e:
+        return jsonify({'detail': str(e)}), 500
 
 # =============================================================================
 # HEALTH CHECK

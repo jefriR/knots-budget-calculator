@@ -9,7 +9,8 @@ import {
   Store, 
   Calculator, 
   LogOut,
-  User
+  User,
+  FileText
 } from 'lucide-react';
 import { Button } from '../ui/button';
 import {
@@ -28,6 +29,7 @@ const navItems = [
   { path: '/vendors', label: 'Vendors', icon: Store },
   { path: '/budget-planner', label: 'Budget Planner', icon: Calculator },
   { path: '/users', label: 'User Management', icon: Users },
+  { path: '/logs', label: 'Activity Logs', icon: FileText },
 ];
 
 export const AdminLayout = ({ children }) => {

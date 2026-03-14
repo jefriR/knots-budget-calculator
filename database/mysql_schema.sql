@@ -47,6 +47,7 @@ CREATE TABLE IF NOT EXISTS vendors (
     contact VARCHAR(255) NOT NULL,
     email VARCHAR(255) DEFAULT '',
     price_tier VARCHAR(50) NOT NULL COMMENT 'Budget, Mid, Premium',
+    pax VARCHAR(10) DEFAULT 'A' COMMENT 'A=100-200, B=200-400, C=400-500, D=500-1000, E=1000+',
     min_price FLOAT DEFAULT 0,
     max_price FLOAT DEFAULT 0,
     notes TEXT DEFAULT '',
@@ -54,6 +55,7 @@ CREATE TABLE IF NOT EXISTS vendors (
     FOREIGN KEY (sub_category_id) REFERENCES subcategories(id) ON DELETE CASCADE,
     INDEX idx_vendors_subcategory (sub_category_id),
     INDEX idx_vendors_price_tier (price_tier),
+    INDEX idx_vendors_pax (pax),
     INDEX idx_vendors_name (name)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -64,11 +66,13 @@ CREATE TABLE IF NOT EXISTS budget_plans (
     client_name VARCHAR(255) NOT NULL,
     client_email VARCHAR(255) DEFAULT '',
     total_budget FLOAT NOT NULL,
+    pax VARCHAR(10) DEFAULT 'A' COMMENT 'A=100-200, B=200-400, C=400-500, D=500-1000, E=1000+',
     allocations JSON DEFAULT NULL COMMENT 'JSON array of budget allocations',
     vendor_matches JSON DEFAULT NULL COMMENT 'JSON array of vendor matches',
     notes TEXT DEFAULT '',
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_budget_plans_client (client_name),
+    INDEX idx_budget_plans_pax (pax),
     INDEX idx_budget_plans_created (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

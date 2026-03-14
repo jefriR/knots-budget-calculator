@@ -42,6 +42,19 @@ import { toast } from 'sonner';
 
 const priceTiers = ['Budget', 'Mid', 'Premium'];
 
+const paxOptions = [
+  { value: 'A', label: 'Pax A (100-200 people)' },
+  { value: 'B', label: 'Pax B (200-400 people)' },
+  { value: 'C', label: 'Pax C (400-500 people)' },
+  { value: 'D', label: 'Pax D (500-1000 people)' },
+  { value: 'E', label: 'Pax E (more than 1000 people)' },
+];
+
+const getPaxLabel = (pax) => {
+  const option = paxOptions.find(p => p.value === pax);
+  return option ? option.label : pax;
+};
+
 const PriceTierBadge = ({ tier }) => {
   const colors = {
     Budget: 'bg-[#E8F5E9] text-[#2E7D32]',
@@ -56,6 +69,14 @@ const PriceTierBadge = ({ tier }) => {
   );
 };
 
+const PaxBadge = ({ pax }) => {
+  return (
+    <span className="px-2 py-1 text-xs font-medium bg-[#F2EBE3] text-[#69111F] rounded-sm">
+      Pax {pax}
+    </span>
+  );
+};
+
 const Vendors = () => {
   const [vendors, setVendors] = useState([]);
   const [subCategories, setSubCategories] = useState([]);
@@ -65,12 +86,14 @@ const Vendors = () => {
   const [selectedVendor, setSelectedVendor] = useState(null);
   const [saving, setSaving] = useState(false);
   const [filterSubCategory, setFilterSubCategory] = useState('all');
+  const [filterPax, setFilterPax] = useState('all');
   const [formData, setFormData] = useState({
     name: '',
     sub_category_id: '',
     contact: '',
     email: '',
     price_tier: 'Mid',
+    pax: 'A',
     min_price: 0,
     max_price: 0,
     notes: '',
@@ -104,6 +127,7 @@ const Vendors = () => {
         contact: vendor.contact,
         email: vendor.email,
         price_tier: vendor.price_tier,
+        pax: vendor.pax || 'A',
         min_price: vendor.min_price,
         max_price: vendor.max_price,
         notes: vendor.notes,
@@ -116,6 +140,7 @@ const Vendors = () => {
         contact: '',
         email: '',
         price_tier: 'Mid',
+        pax: 'A',
         min_price: 0,
         max_price: 0,
         notes: '',
@@ -133,6 +158,7 @@ const Vendors = () => {
       contact: '',
       email: '',
       price_tier: 'Mid',
+      pax: 'A',
       min_price: 0,
       max_price: 0,
       notes: '',
@@ -195,9 +221,13 @@ const Vendors = () => {
     setDeleteDialogOpen(true);
   };
 
-  const filteredVendors = filterSubCategory === 'all' 
-    ? vendors 
-    : vendors.filter(v => v.sub_category_id === filterSubCategory);
+  let filteredVendors = vendors;
+  if (filterSubCategory !== 'all') {
+    filteredVendors = filteredVendors.filter(v => v.sub_category_id === filterSubCategory);
+  }
+  if (filterPax !== 'all') {
+    filteredVendors = filteredVendors.filter(v => v.pax === filterPax);
+  }
 
   return (
     <AdminLayout>
@@ -223,18 +253,32 @@ const Vendors = () => {
           </Button>
         </div>
 
-        {/* Filter */}
-        <div className="mb-6">
-          <div className="flex items-center gap-4">
-            <Label className="text-[#585858]">Filter by Sub-Category:</Label>
+        {/* Filters */}
+        <div className="mb-6 flex flex-wrap items-center gap-4">
+          <div className="flex items-center gap-2">
+            <Label className="text-[#585858]">Sub-Category:</Label>
             <Select value={filterSubCategory} onValueChange={setFilterSubCategory}>
-              <SelectTrigger className="w-64 border-[#E6DCD3]" data-testid="filter-subcategory-select">
+              <SelectTrigger className="w-56 border-[#E6DCD3]" data-testid="filter-subcategory-select">
                 <SelectValue placeholder="All Sub-Categories" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Sub-Categories</SelectItem>
                 {subCategories.map((sc) => (
                   <SelectItem key={sc.id} value={sc.id}>{sc.name} ({sc.category_name})</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex items-center gap-2">
+            <Label className="text-[#585858]">Pax:</Label>
+            <Select value={filterPax} onValueChange={setFilterPax}>
+              <SelectTrigger className="w-56 border-[#E6DCD3]" data-testid="filter-pax-select">
+                <SelectValue placeholder="All Pax" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Pax</SelectItem>
+                {paxOptions.map((pax) => (
+                  <SelectItem key={pax.value} value={pax.value}>{pax.label}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -262,6 +306,7 @@ const Vendors = () => {
                   <TableHead className="font-serif text-[#69111F] font-medium">Vendor Name</TableHead>
                   <TableHead className="font-serif text-[#69111F] font-medium">Sub-Category</TableHead>
                   <TableHead className="font-serif text-[#69111F] font-medium">Contact</TableHead>
+                  <TableHead className="font-serif text-[#69111F] font-medium">Pax</TableHead>
                   <TableHead className="font-serif text-[#69111F] font-medium">Price Tier</TableHead>
                   <TableHead className="font-serif text-[#69111F] font-medium text-right">Price Range</TableHead>
                   <TableHead className="font-serif text-[#69111F] font-medium text-right">Actions</TableHead>
@@ -273,6 +318,9 @@ const Vendors = () => {
                     <TableCell className="font-medium text-[#1A1A1A]">{vendor.name}</TableCell>
                     <TableCell className="text-[#585858]">{vendor.sub_category_name}</TableCell>
                     <TableCell className="text-[#585858]">{vendor.contact}</TableCell>
+                    <TableCell>
+                      <PaxBadge pax={vendor.pax || 'A'} />
+                    </TableCell>
                     <TableCell>
                       <PriceTierBadge tier={vendor.price_tier} />
                     </TableCell>
@@ -368,25 +416,43 @@ const Vendors = () => {
                     data-testid="vendor-email-input"
                   />
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="priceTier" className="text-[#1A1A1A]">Price Tier *</Label>
-                  <Select 
-                    value={formData.price_tier} 
-                    onValueChange={(value) => setFormData({ ...formData, price_tier: value })}
-                  >
-                    <SelectTrigger className="border-[#E6DCD3]" data-testid="vendor-pricetier-select">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {priceTiers.map((tier) => (
-                        <SelectItem key={tier} value={tier}>{tier}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="pax" className="text-[#1A1A1A]">Pax *</Label>
+                    <Select 
+                      value={formData.pax} 
+                      onValueChange={(value) => setFormData({ ...formData, pax: value })}
+                    >
+                      <SelectTrigger className="border-[#E6DCD3]" data-testid="vendor-pax-select">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {paxOptions.map((pax) => (
+                          <SelectItem key={pax.value} value={pax.value}>{pax.label}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="priceTier" className="text-[#1A1A1A]">Price Tier *</Label>
+                    <Select 
+                      value={formData.price_tier} 
+                      onValueChange={(value) => setFormData({ ...formData, price_tier: value })}
+                    >
+                      <SelectTrigger className="border-[#E6DCD3]" data-testid="vendor-pricetier-select">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {priceTiers.map((tier) => (
+                          <SelectItem key={tier} value={tier}>{tier}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="minPrice" className="text-[#1A1A1A]">Min Price ($)</Label>
+                    <Label htmlFor="minPrice" className="text-[#1A1A1A]">Min Price (Rp)</Label>
                     <Input
                       id="minPrice"
                       type="number"
@@ -398,7 +464,7 @@ const Vendors = () => {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="maxPrice" className="text-[#1A1A1A]">Max Price ($)</Label>
+                    <Label htmlFor="maxPrice" className="text-[#1A1A1A]">Max Price (Rp)</Label>
                     <Input
                       id="maxPrice"
                       type="number"

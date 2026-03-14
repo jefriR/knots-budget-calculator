@@ -13,14 +13,12 @@ import {
   Store,
   ArrowLeft,
   Pencil,
-  Trash2,
-  Eye
+  Trash2
 } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { Textarea } from '../components/ui/textarea';
-import { Slider } from '../components/ui/slider';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import {
   Dialog,
@@ -40,6 +38,13 @@ import {
   AlertDialogTitle,
 } from '../components/ui/alert-dialog';
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../components/ui/select';
+import {
   Table,
   TableBody,
   TableCell,
@@ -53,6 +58,20 @@ import {
   CollapsibleTrigger,
 } from '../components/ui/collapsible';
 import { toast } from 'sonner';
+
+// PAX options
+const paxOptions = [
+  { value: 'A', label: 'Pax A (100-200 people)' },
+  { value: 'B', label: 'Pax B (200-400 people)' },
+  { value: 'C', label: 'Pax C (400-500 people)' },
+  { value: 'D', label: 'Pax D (500-1000 people)' },
+  { value: 'E', label: 'Pax E (more than 1000 people)' },
+];
+
+const getPaxLabel = (pax) => {
+  const option = paxOptions.find(p => p.value === pax);
+  return option ? option.label : `Pax ${pax}`;
+};
 
 // Format currency to Rupiah
 const formatRupiah = (amount) => {
@@ -79,6 +98,7 @@ const BudgetPlanner = () => {
     client_name: '',
     client_email: '',
     total_budget: 50000000,
+    pax: 'A',
     notes: '',
   });
   const [allocations, setAllocations] = useState([]);
@@ -114,13 +134,16 @@ const BudgetPlanner = () => {
 
   const initializeAllocations = (subCats, totalBudget) => {
     const totalDefaultPercentage = subCats.reduce((sum, sc) => sum + sc.default_percentage, 0);
-    const allocs = subCats.map(sc => ({
-      sub_category_id: sc.id,
-      sub_category_name: sc.name,
-      category_name: sc.category_name,
-      percentage: totalDefaultPercentage > 0 ? (sc.default_percentage / totalDefaultPercentage) * 100 : (100 / subCats.length),
-      amount: totalBudget * (totalDefaultPercentage > 0 ? (sc.default_percentage / totalDefaultPercentage) : (1 / subCats.length)),
-    }));
+    const allocs = subCats.map(sc => {
+      const percentage = totalDefaultPercentage > 0 ? (sc.default_percentage / totalDefaultPercentage) * 100 : (100 / subCats.length);
+      return {
+        sub_category_id: sc.id,
+        sub_category_name: sc.name,
+        category_name: sc.category_name,
+        percentage: percentage,
+        amount: totalBudget * (percentage / 100),
+      };
+    });
     setAllocations(allocs);
   };
 
@@ -131,6 +154,7 @@ const BudgetPlanner = () => {
       client_name: '',
       client_email: '',
       total_budget: 50000000,
+      pax: 'A',
       notes: '',
     });
     initializeAllocations(subCategories, 50000000);
@@ -145,6 +169,7 @@ const BudgetPlanner = () => {
       client_name: plan.client_name,
       client_email: plan.client_email,
       total_budget: plan.total_budget,
+      pax: plan.pax || 'A',
       notes: plan.notes,
     });
     
@@ -180,14 +205,17 @@ const BudgetPlanner = () => {
     })));
   };
 
-  const handlePercentageChange = (subCategoryId, newPercentage) => {
+  // Handle amount change - percentage is calculated automatically
+  const handleAmountChange = (subCategoryId, newAmount) => {
+    const amount = parseFloat(newAmount) || 0;
     setAllocations(prev => {
       const updated = prev.map(alloc => {
         if (alloc.sub_category_id === subCategoryId) {
+          const percentage = planData.total_budget > 0 ? (amount / planData.total_budget) * 100 : 0;
           return {
             ...alloc,
-            percentage: newPercentage,
-            amount: (newPercentage / 100) * planData.total_budget,
+            amount: amount,
+            percentage: percentage,
           };
         }
         return alloc;
@@ -204,7 +232,7 @@ const BudgetPlanner = () => {
         amount: a.amount,
       }));
       
-      const response = await vendorMatchAPI.match(allocData);
+      const response = await vendorMatchAPI.match({ allocations: allocData, pax: planData.pax });
       setVendorMatches(response.data);
       toast.success('Vendors matched successfully');
     } catch (error) {
@@ -230,6 +258,7 @@ const BudgetPlanner = () => {
         client_name: planData.client_name,
         client_email: planData.client_email,
         total_budget: planData.total_budget,
+        pax: planData.pax,
         notes: planData.notes,
         allocations: allocations.map(a => ({
           sub_category_id: a.sub_category_id,
@@ -324,8 +353,9 @@ const BudgetPlanner = () => {
     setDeleteDialogOpen(true);
   };
 
-  const totalPercentage = allocations.reduce((sum, a) => sum + a.percentage, 0);
-  const remainingPercentage = 100 - totalPercentage;
+  const totalAllocated = allocations.reduce((sum, a) => sum + a.amount, 0);
+  const totalPercentage = planData.total_budget > 0 ? (totalAllocated / planData.total_budget) * 100 : 0;
+  const remainingBudget = planData.total_budget - totalAllocated;
 
   // Group allocations by category
   const allocationsByCategory = allocations.reduce((acc, alloc) => {
@@ -404,6 +434,7 @@ const BudgetPlanner = () => {
                   <TableRow className="bg-[#F2EBE3] hover:bg-[#F2EBE3]">
                     <TableHead className="font-serif text-[#69111F] font-medium">Plan Name</TableHead>
                     <TableHead className="font-serif text-[#69111F] font-medium">Couple Name</TableHead>
+                    <TableHead className="font-serif text-[#69111F] font-medium">Pax</TableHead>
                     <TableHead className="font-serif text-[#69111F] font-medium">Total Budget</TableHead>
                     <TableHead className="font-serif text-[#69111F] font-medium">Created Date</TableHead>
                     <TableHead className="font-serif text-[#69111F] font-medium text-right">Actions</TableHead>
@@ -414,6 +445,11 @@ const BudgetPlanner = () => {
                     <TableRow key={plan.id} className="hover:bg-[#FDFBF8]">
                       <TableCell className="font-medium text-[#1A1A1A]">{plan.name}</TableCell>
                       <TableCell className="text-[#585858]">{plan.client_name}</TableCell>
+                      <TableCell>
+                        <span className="px-2 py-1 text-xs font-medium bg-[#F2EBE3] text-[#69111F] rounded-sm">
+                          Pax {plan.pax || 'A'}
+                        </span>
+                      </TableCell>
                       <TableCell className="font-serif text-[#69111F]">
                         {formatRupiah(plan.total_budget)}
                       </TableCell>
@@ -541,16 +577,34 @@ const BudgetPlanner = () => {
                     />
                   </div>
                 </div>
-                <div className="space-y-2">
-                  <Label className="text-[#1A1A1A]">Client Email</Label>
-                  <Input
-                    type="email"
-                    value={planData.client_email}
-                    onChange={(e) => setPlanData(prev => ({ ...prev, client_email: e.target.value }))}
-                    placeholder="client@example.com"
-                    className="border-[#E6DCD3] focus:border-[#69111F]"
-                    data-testid="client-email-input"
-                  />
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label className="text-[#1A1A1A]">Client Email</Label>
+                    <Input
+                      type="email"
+                      value={planData.client_email}
+                      onChange={(e) => setPlanData(prev => ({ ...prev, client_email: e.target.value }))}
+                      placeholder="client@example.com"
+                      className="border-[#E6DCD3] focus:border-[#69111F]"
+                      data-testid="client-email-input"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-[#1A1A1A]">Pax (Number of Guests) *</Label>
+                    <Select 
+                      value={planData.pax} 
+                      onValueChange={(value) => setPlanData(prev => ({ ...prev, pax: value }))}
+                    >
+                      <SelectTrigger className="border-[#E6DCD3]" data-testid="plan-pax-select">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {paxOptions.map((pax) => (
+                          <SelectItem key={pax.value} value={pax.value}>{pax.label}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
                 <div className="space-y-2">
                   <Label className="text-[#1A1A1A] text-lg">Total Wedding Budget</Label>
@@ -586,9 +640,9 @@ const BudgetPlanner = () => {
                     Budget Allocations
                   </CardTitle>
                   <div className="flex items-center gap-4">
-                    <span className={`text-sm ${remainingPercentage < 0 ? 'text-red-600' : 'text-[#585858]'}`}>
+                    <span className={`text-sm ${remainingBudget < 0 ? 'text-red-600' : 'text-[#585858]'}`}>
                       Total: {totalPercentage.toFixed(1)}% 
-                      {remainingPercentage !== 0 && ` (${remainingPercentage > 0 ? '+' : ''}${remainingPercentage.toFixed(1)}% remaining)`}
+                      {remainingBudget !== 0 && ` (${formatRupiah(Math.abs(remainingBudget))} ${remainingBudget > 0 ? 'remaining' : 'over'})`}
                     </span>
                   </div>
                 </div>
@@ -622,31 +676,38 @@ const BudgetPlanner = () => {
                           <div key={alloc.sub_category_id} className="p-4 border-b border-[#E6DCD3] hover:bg-[#FDFBF8]">
                             <div className="flex items-center justify-between mb-3">
                               <span className="font-medium text-[#1A1A1A]">{alloc.sub_category_name}</span>
-                              <div className="flex items-center gap-4">
-                                <Input
-                                  type="number"
-                                  min="0"
-                                  max="100"
-                                  step="0.1"
-                                  value={alloc.percentage.toFixed(1)}
-                                  onChange={(e) => handlePercentageChange(alloc.sub_category_id, parseFloat(e.target.value) || 0)}
-                                  className="w-20 h-8 text-center border-[#E6DCD3]"
-                                  data-testid={`allocation-percentage-${alloc.sub_category_id}`}
-                                />
-                                <span className="text-[#585858]">%</span>
-                                <span className="font-serif text-lg text-[#69111F] min-w-[140px] text-right">
-                                  {formatRupiah(alloc.amount)}
-                                </span>
+                              <div className="flex items-center gap-3">
+                                {/* Percentage display (disabled) */}
+                                <div className="flex items-center gap-1">
+                                  <Input
+                                    type="text"
+                                    value={alloc.percentage.toFixed(1)}
+                                    disabled
+                                    className="w-16 h-8 text-center border-[#E6DCD3] bg-gray-100 text-[#8A8A8A]"
+                                  />
+                                  <span className="text-[#8A8A8A]">%</span>
+                                </div>
+                                {/* Amount input (editable) */}
+                                <div className="flex items-center gap-1">
+                                  <span className="text-[#69111F] font-serif">Rp</span>
+                                  <Input
+                                    type="number"
+                                    min="0"
+                                    value={alloc.amount}
+                                    onChange={(e) => handleAmountChange(alloc.sub_category_id, e.target.value)}
+                                    className="w-32 h-8 text-right border-[#E6DCD3] font-serif text-[#69111F]"
+                                    data-testid={`allocation-amount-${alloc.sub_category_id}`}
+                                  />
+                                </div>
                               </div>
                             </div>
-                            <Slider
-                              value={[alloc.percentage]}
-                              onValueChange={([value]) => handlePercentageChange(alloc.sub_category_id, value)}
-                              max={50}
-                              step={0.5}
-                              className="w-full"
-                              data-testid={`allocation-slider-${alloc.sub_category_id}`}
-                            />
+                            {/* Progress bar showing percentage of total */}
+                            <div className="h-2 bg-[#E6DCD3] rounded-full overflow-hidden">
+                              <div 
+                                className="h-full bg-[#69111F] rounded-full transition-all duration-300"
+                                style={{ width: `${Math.min(alloc.percentage * 2, 100)}%` }}
+                              />
+                            </div>
                             {vendorMatch && vendorMatch.vendor_name && (
                               <div className="mt-3 p-3 bg-[#FDFBF8] border border-[#E6DCD3] rounded-sm">
                                 <div className="flex items-center gap-2 text-sm">
@@ -654,6 +715,12 @@ const BudgetPlanner = () => {
                                   <span className="font-medium text-[#69111F]">{vendorMatch.vendor_name}</span>
                                   <span className="text-[#585858]">|</span>
                                   <span className="text-[#585858]">{vendorMatch.vendor_price_tier}</span>
+                                  {vendorMatch.vendor_pax && (
+                                    <>
+                                      <span className="text-[#585858]">|</span>
+                                      <span className="text-[#585858]">Pax {vendorMatch.vendor_pax}</span>
+                                    </>
+                                  )}
                                   <span className="text-[#585858]">|</span>
                                   <span className="text-[#585858]">{vendorMatch.vendor_price_range}</span>
                                 </div>
@@ -745,11 +812,12 @@ const BudgetPlanner = () => {
                   <p className="font-serif text-3xl text-[#69111F]">
                     {formatRupiah(planData.total_budget)}
                   </p>
+                  <p className="text-sm text-[#585858] mt-2">{getPaxLabel(planData.pax)}</p>
                 </div>
                 <div className="space-y-3">
                   {Object.entries(allocationsByCategory).map(([category, categoryAllocations]) => {
                     const categoryTotal = categoryAllocations.reduce((sum, a) => sum + a.amount, 0);
-                    const categoryPercentage = (categoryTotal / planData.total_budget) * 100;
+                    const categoryPercentage = planData.total_budget > 0 ? (categoryTotal / planData.total_budget) * 100 : 0;
                     return (
                       <div key={category}>
                         <div className="flex items-center justify-between text-sm mb-1">
@@ -772,13 +840,13 @@ const BudgetPlanner = () => {
                   <div className="flex items-center justify-between">
                     <span className="text-[#585858]">Allocated</span>
                     <span className="font-serif text-lg text-[#69111F]">
-                      {formatRupiah(allocations.reduce((sum, a) => sum + a.amount, 0))}
+                      {formatRupiah(totalAllocated)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between mt-2">
                     <span className="text-[#585858]">Remaining</span>
-                    <span className={`font-serif text-lg ${remainingPercentage < 0 ? 'text-red-600' : 'text-[#3D5A46]'}`}>
-                      {formatRupiah(planData.total_budget - allocations.reduce((sum, a) => sum + a.amount, 0))}
+                    <span className={`font-serif text-lg ${remainingBudget < 0 ? 'text-red-600' : 'text-[#3D5A46]'}`}>
+                      {formatRupiah(remainingBudget)}
                     </span>
                   </div>
                 </div>

@@ -88,7 +88,13 @@ export const budgetPlanAPI = {
 
 // Vendor Match API
 export const vendorMatchAPI = {
-  match: (allocations) => api.post('/vendor-match', allocations),
+  match: (data) => api.post('/vendor-match', data),
+};
+
+// Logs API
+export const logsAPI = {
+  getDates: () => api.get('/logs/dates'),
+  getContent: (date) => api.get(`/logs/${date}`),
 };
 
 export default api;

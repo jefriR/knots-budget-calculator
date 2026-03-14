@@ -55,6 +55,21 @@ api_router = APIRouter(prefix="/api")
 
 security = HTTPBearer()
 
+# Logs directory
+LOGS_DIR = ROOT_DIR / 'logs'
+LOGS_DIR.mkdir(exist_ok=True)
+
+def log_action(message: str):
+    """Log an action to daily log file"""
+    try:
+        today = datetime.now().strftime('%Y%m%d')
+        log_file = LOGS_DIR / f'{today}.log'
+        timestamp = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+        with open(log_file, 'a', encoding='utf-8') as f:
+            f.write(f'[{timestamp}] {message}\n')
+    except Exception as e:
+        logger.error(f"Failed to write log: {e}")
+
 # Configure logging
 logging.basicConfig(
     level=logging.INFO,
@@ -135,6 +150,7 @@ class VendorBase(BaseModel):
     contact: str
     email: Optional[str] = ""
     price_tier: str  # Budget, Mid, Premium
+    pax: str = "A"  # A, B, C, D, E
     min_price: float = 0
     max_price: float = 0
     notes: Optional[str] = ""
@@ -151,6 +167,7 @@ class VendorResponse(BaseModel):
     contact: str
     email: str
     price_tier: str
+    pax: str = "A"
     min_price: float
     max_price: float
     notes: str
@@ -166,6 +183,7 @@ class BudgetPlanBase(BaseModel):
     client_name: str
     client_email: Optional[str] = ""
     total_budget: float
+    pax: str = "A"
     allocations: List[BudgetAllocation]
     notes: Optional[str] = ""
 
@@ -180,6 +198,7 @@ class VendorMatch(BaseModel):
     vendor_name: Optional[str] = None
     vendor_contact: Optional[str] = None
     vendor_price_tier: Optional[str] = None
+    vendor_pax: Optional[str] = None
     vendor_price_range: Optional[str] = None
 
 class BudgetPlanResponse(BaseModel):
@@ -189,10 +208,15 @@ class BudgetPlanResponse(BaseModel):
     client_name: str
     client_email: str
     total_budget: float
+    pax: str = "A"
     allocations: List[BudgetAllocation]
     vendor_matches: Optional[List[VendorMatch]] = []
     notes: str
     created_at: str
+
+class VendorMatchRequest(BaseModel):
+    allocations: List[BudgetAllocation]
+    pax: str = "A"
 
 class EmailRequest(BaseModel):
     to_email: EmailStr
@@ -498,6 +522,7 @@ async def create_vendor(vendor: VendorCreate, current_user: dict = Depends(get_c
         "contact": vendor.contact,
         "email": vendor.email or "",
         "price_tier": vendor.price_tier,
+        "pax": vendor.pax or "A",
         "min_price": vendor.min_price,
         "max_price": vendor.max_price,
         "notes": vendor.notes or "",
@@ -506,6 +531,11 @@ async def create_vendor(vendor: VendorCreate, current_user: dict = Depends(get_c
     await db.vendors.insert_one(vendor_doc)
     
     response_doc = {**vendor_doc, "sub_category_name": subcat["name"]}
+    del response_doc["_id"]
+    
+    # Log the action
+    log_action(f"Vendor created: {vendor.name} (ID: {vendor_id})")
+    
     return VendorResponse(**response_doc)
 
 @api_router.put("/vendors/{vendor_id}", response_model=VendorResponse)
@@ -527,6 +557,7 @@ async def update_vendor(vendor_id: str, vendor: VendorBase, current_user: dict =
             "contact": vendor.contact,
             "email": vendor.email or "",
             "price_tier": vendor.price_tier,
+            "pax": vendor.pax or "A",
             "min_price": vendor.min_price,
             "max_price": vendor.max_price,
             "notes": vendor.notes or ""
@@ -534,6 +565,10 @@ async def update_vendor(vendor_id: str, vendor: VendorBase, current_user: dict =
     )
     updated = await db.vendors.find_one({"id": vendor_id}, {"_id": 0})
     updated["sub_category_name"] = subcat["name"]
+    
+    # Log the action
+    log_action(f"Vendor updated: {vendor.name} (ID: {vendor_id})")
+    
     return VendorResponse(**updated)
 
 @api_router.delete("/vendors/{vendor_id}")
@@ -547,17 +582,24 @@ async def delete_vendor(vendor_id: str, current_user: dict = Depends(get_current
 # BUDGET PLAN ROUTES
 # =============================================================================
 
-async def get_vendor_matches(allocations: List[BudgetAllocation]) -> List[VendorMatch]:
+async def get_vendor_matches(allocations: List[BudgetAllocation], pax: str = "A") -> List[VendorMatch]:
     matches = []
     for alloc in allocations:
         subcat = await db.subcategories.find_one({"id": alloc.sub_category_id}, {"_id": 0})
         subcat_name = subcat["name"] if subcat else ""
         
-        # Find best matching vendor based on price range
+        # Filter vendors by sub_category and pax
         vendors = await db.vendors.find(
-            {"sub_category_id": alloc.sub_category_id},
+            {"sub_category_id": alloc.sub_category_id, "pax": pax},
             {"_id": 0}
         ).to_list(100)
+        
+        # If no vendors with matching pax, try all vendors in subcategory
+        if not vendors:
+            vendors = await db.vendors.find(
+                {"sub_category_id": alloc.sub_category_id},
+                {"_id": 0}
+            ).to_list(100)
         
         best_vendor = None
         for vendor in vendors:
@@ -579,6 +621,7 @@ async def get_vendor_matches(allocations: List[BudgetAllocation]) -> List[Vendor
             vendor_name=best_vendor["name"] if best_vendor else None,
             vendor_contact=best_vendor["contact"] if best_vendor else None,
             vendor_price_tier=best_vendor["price_tier"] if best_vendor else None,
+            vendor_pax=best_vendor.get("pax") if best_vendor else None,
             vendor_price_range=f"Rp {best_vendor['min_price']:,.0f} - Rp {best_vendor['max_price']:,.0f}" if best_vendor else None
         )
         matches.append(match)
@@ -602,8 +645,8 @@ async def create_budget_plan(plan: BudgetPlanCreate, current_user: dict = Depend
     plan_id = str(uuid.uuid4())
     now = datetime.now(timezone.utc).isoformat()
     
-    # Get vendor matches
-    vendor_matches = await get_vendor_matches(plan.allocations)
+    # Get vendor matches with pax filter
+    vendor_matches = await get_vendor_matches(plan.allocations, plan.pax)
     
     plan_doc = {
         "id": plan_id,
@@ -611,13 +654,20 @@ async def create_budget_plan(plan: BudgetPlanCreate, current_user: dict = Depend
         "client_name": plan.client_name,
         "client_email": plan.client_email or "",
         "total_budget": plan.total_budget,
+        "pax": plan.pax or "A",
         "allocations": [a.model_dump() for a in plan.allocations],
         "vendor_matches": [m.model_dump() for m in vendor_matches],
         "notes": plan.notes or "",
         "created_at": now
     }
     await db.budget_plans.insert_one(plan_doc)
-    return BudgetPlanResponse(**plan_doc)
+    
+    # Log the action
+    log_action(f"Budget plan created: {plan.name} for {plan.client_name} (ID: {plan_id})")
+    
+    response_doc = {**plan_doc}
+    del response_doc["_id"]
+    return BudgetPlanResponse(**response_doc)
 
 @api_router.put("/budget-plans/{plan_id}", response_model=BudgetPlanResponse)
 async def update_budget_plan(plan_id: str, plan: BudgetPlanBase, current_user: dict = Depends(get_current_user)):
@@ -625,8 +675,8 @@ async def update_budget_plan(plan_id: str, plan: BudgetPlanBase, current_user: d
     if not existing:
         raise HTTPException(status_code=404, detail="Budget plan not found")
     
-    # Get vendor matches
-    vendor_matches = await get_vendor_matches(plan.allocations)
+    # Get vendor matches with pax filter
+    vendor_matches = await get_vendor_matches(plan.allocations, plan.pax)
     
     await db.budget_plans.update_one(
         {"id": plan_id},
@@ -635,12 +685,17 @@ async def update_budget_plan(plan_id: str, plan: BudgetPlanBase, current_user: d
             "client_name": plan.client_name,
             "client_email": plan.client_email or "",
             "total_budget": plan.total_budget,
+            "pax": plan.pax or "A",
             "allocations": [a.model_dump() for a in plan.allocations],
             "vendor_matches": [m.model_dump() for m in vendor_matches],
             "notes": plan.notes or ""
         }}
     )
     updated = await db.budget_plans.find_one({"id": plan_id}, {"_id": 0})
+    
+    # Log the action
+    log_action(f"Budget plan updated: {plan.name} (ID: {plan_id})")
+    
     return BudgetPlanResponse(**updated)
 
 @api_router.delete("/budget-plans/{plan_id}")
@@ -655,8 +710,8 @@ async def delete_budget_plan(plan_id: str, current_user: dict = Depends(get_curr
 # =============================================================================
 
 @api_router.post("/vendor-match", response_model=List[VendorMatch])
-async def match_vendors(allocations: List[BudgetAllocation], current_user: dict = Depends(get_current_user)):
-    return await get_vendor_matches(allocations)
+async def match_vendors(req: VendorMatchRequest, current_user: dict = Depends(get_current_user)):
+    return await get_vendor_matches(req.allocations, req.pax)
 
 # =============================================================================
 # PDF GENERATION
@@ -806,10 +861,16 @@ async def download_budget_pdf(plan_id: str, current_user: dict = Depends(get_cur
     
     pdf_buffer = generate_budget_pdf(plan)
     
+    # Format filename: planname_yyyymmdd
+    import re
+    safe_name = re.sub(r'[^a-zA-Z0-9]', '_', plan.get('name', 'plan'))
+    date_str = datetime.now().strftime('%Y%m%d')
+    filename = f'{safe_name}_{date_str}.pdf'
+    
     return StreamingResponse(
         pdf_buffer,
         media_type="application/pdf",
-        headers={"Content-Disposition": f"attachment; filename=budget_plan_{plan_id}.pdf"}
+        headers={"Content-Disposition": f"attachment; filename={filename}"}
     )
 
 # =============================================================================
@@ -883,6 +944,48 @@ KNOTS Wedding Planning Team
     except Exception as e:
         logger.error(f"Email sending failed: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Failed to send email: {str(e)}")
+
+# =============================================================================
+# LOGS API
+# =============================================================================
+
+@api_router.get("/logs/dates")
+async def get_log_dates(current_user: dict = Depends(get_current_user)):
+    """Get list of available log dates"""
+    try:
+        log_files = list(LOGS_DIR.glob('*.log'))
+        dates = []
+        for f in log_files:
+            date_str = f.stem
+            if len(date_str) == 8 and date_str.isdigit():
+                formatted = f'{date_str[:4]}-{date_str[4:6]}-{date_str[6:8]}'
+                dates.append({'date': formatted, 'filename': f.name})
+        dates.sort(key=lambda x: x['date'], reverse=True)
+        return dates
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/logs/{date}")
+async def get_log_content(date: str, current_user: dict = Depends(get_current_user)):
+    """Get log content for a specific date (format: yyyymmdd or yyyy-mm-dd)"""
+    try:
+        clean_date = date.replace('-', '')
+        log_file = LOGS_DIR / f'{clean_date}.log'
+        
+        if not log_file.exists():
+            return {'date': date, 'content': 'No logs found for this date.', 'lines': []}
+        
+        with open(log_file, 'r', encoding='utf-8') as f:
+            content = f.read()
+            lines = content.strip().split('\n') if content.strip() else []
+        
+        return {
+            'date': date,
+            'content': content,
+            'lines': lines
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 # =============================================================================
 # HEALTH CHECK
