@@ -1,57 +1,44 @@
 # KNOTS Wedding Budget Planner - PRD
 
 ## Original Problem Statement
-Build a Wedding Budget Planner application (Admin Only) with:
-- Tech Stack: React (Frontend), FastAPI (Backend), MongoDB (Database)
-- Design Style: Minimalist, clean, professional with brand colors #F7F0E8 (cream), #69111F (burgundy), #640817 (dark red)
-- Core Features: User Management, Category Manager, Vendor Registry, Budget Planner with dynamic allocation, Export/Share (PDF + Email)
+App Name: KNOTS Wedding Budget Planner (Admin Only)
+Tech Stack: React (Frontend), FastAPI (Backend), MongoDB (Database)
+Design Style: Minimalist, clean, professional. Brand colors: `#F7F0E8` (background), `#69111F`, `#640817` (accents).
 
-## User Personas
-- **Wedding Planner Admin**: Primary user who manages categories, vendors, and creates budget plans for clients
-
-## Core Requirements
-1. User authentication with JWT (email/password)
-2. CRUD operations for Categories and Sub-Categories
-3. Vendor Registry with price tiers (Budget, Mid, Premium)
-4. Dynamic Budget Planner with percentage-based allocations
-5. Vendor matching based on allocated budget
-6. PDF export and email sharing
-
-## What's Been Implemented (March 2026)
-- [x] User authentication (login/register) with JWT
-- [x] Dashboard with stats overview
-- [x] Categories CRUD management
-- [x] Sub-Categories CRUD with category association
-- [x] Vendor Registry CRUD with price tiers
-- [x] Budget Planner with dynamic sliders
-- [x] Vendor matching algorithm
-- [x] PDF generation (ReportLab)
-- [x] Email sending with SMTP (PDF attachment)
-- [x] User management
-- [x] Elegant UI with brand colors
+## Core Features
+1. **User Management**: Admin-only login (no create account)
+2. **Category Manager**: CRUD for 5 main categories (Groom, Bride, Family, Holy Ceremony, Reception) and Sub-Categories
+3. **Vendor Registry**: Vendor Name, Sub-category, Contact, Price Tier (Budget/Mid/Premium), PAX field (A-E guest ranges)
+4. **Budget Planner**: Total budget input, dynamic allocation by amount (percentage auto-calculates), PAX-based vendor matching, table view for plan history
+5. **Export & Share**: PDF with watermark, filename `planname_yyyymmdd.pdf`, email attachment
+6. **Logs Viewer**: View daily activity logs by date
 
 ## Architecture
-- **Frontend**: React 19 with Tailwind CSS, Shadcn/UI components
-- **Backend**: FastAPI with JWT authentication
-- **Database**: MongoDB
-- **PDF Generation**: ReportLab
-- **Email**: SMTP (aiosmtplib)
+- Frontend: React + Tailwind CSS + Shadcn UI (port 3000)
+- Backend: FastAPI + MongoDB (port 8001, uvicorn)
+- Database: MongoDB (via motor async driver)
+- Auth: JWT (PyJWT)
 
-## Prioritized Backlog
-### P0 (Critical) - DONE
-- All core features implemented
+## What's Been Implemented
+- Admin login/logout
+- CRUD for categories, subcategories, vendors
+- PAX field on vendors and budget plans
+- Budget planner with amount-based editing and PAX-filtered vendor matching
+- PDF export with watermark logo and `planname_yyyymmdd.pdf` format
+- Activity Logs page with date picker and log content viewer
+- Dashboard with stats overview
+- Rupiah (Rp) currency format throughout
 
-### P1 (High Priority)
-- Add SMTP configuration via UI settings
-- Multiple budget plan comparison
-- Budget template presets
+## Credentials
+- Email: admin@knots.com / Password: admin123
 
-### P2 (Medium Priority)
-- Vendor ratings and reviews
-- Client portal (read-only access)
-- Budget plan versioning
+## Key API Endpoints
+- Auth: `/api/auth/login`, `/api/auth/me`
+- CRUD: `/api/categories`, `/api/subcategories`, `/api/vendors`, `/api/budget-plans`
+- Vendor Match: `/api/vendor-match` (POST with {allocations, pax})
+- PDF: `/api/budget-plans/{id}/pdf`
+- Logs: `/api/logs/dates`, `/api/logs/{date}`
 
-## Next Tasks
-1. Configure SMTP credentials in backend/.env for email functionality
-2. Add sample data/seed script for quick demo
-3. Add budget plan templates feature
+## Backlog
+- P1: Role-Based Authorization (deferred by user)
+- P2: Email sending (requires SMTP credentials)
